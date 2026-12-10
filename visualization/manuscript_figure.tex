@@ -1,0 +1,103 @@
+% Proposed replacement text for the numerical integration and fitting figure.
+% Review against the final analysis before inserting it into the manuscript.
+\paragraph{Simulation of fitted models.}
+The Gompertz process is simulated using the exact Gaussian transition of
+$\log Y_t$, including the It\^o correction. The von Bertalanffy process is
+simulated using the exact geometric Brownian transition of $1-Y_t$.
+For the logistic process, we apply Euler--Maruyama to $\log Y_t$, with
+16 equal substeps per observation interval. The observation interval is
+\qty{12}{\hour}. A step-refinement study is needed to assess the remaining
+logistic discretization error.
+
+For each model, \num{10000} paths are simulated from the mean initial
+observation using the averages of the three trajectory-specific parameter
+estimates. The displayed curves are Monte Carlo means and the bands are
+pointwise empirical 2.5th and 97.5th percentiles. The bands are conditional on
+the estimated parameters and initial condition; they do not include parameter
+uncertainty and are not simultaneous confidence bands. Results are converted
+back to the measurement scale using the observed maximum of \num{52.1632}.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.95\textwidth]{fermentation_models.pdf}
+    \caption{Observed wet biomass in three water kefir fermentation trials
+    (open circles), empirical means (crosses and dotted line), and simulated
+    mean trajectories (solid lines) with pointwise \qty{95}{\percent}
+    simulation intervals (shading) for the Gompertz, logistic, and
+    von Bertalanffy models, distinguished by line styles and markers. Bands are based on \num{10000} simulated
+    paths per model and are conditional on the fitted parameters and mean
+    initial observation.}
+    \label{fig:kefir_fitting}
+\end{figure}
+
+\paragraph{Common-observation comparison.}
+For model comparison, we fit a single capacity, growth rate, and process
+diffusion per candidate model, shared across the three independent trials.
+Each trial's first measurement initializes latent biomass. The remaining
+42 measurements contribute conditional densities in the original biomass
+units. For each trial $j$ and follow-up time $t_i$, let $p_{ji}(m)$ denote
+the predictive density of latent biomass given the earlier measurements.
+With $z_{ji}$ the recorded biomass and $\phi_\tau$ the centered Gaussian
+density of standard deviation $\tau$, the pooled log likelihood is
+\[
+    \ell = \sum_{j=1}^{3}\sum_{i=1}^{14}
+        \log\!\int \phi_\tau(z_{ji}-m)\,p_{ji}(m)\,\mathrm{d}m,
+\]
+where $i=1$ denotes the first follow-up measurement. We assume independent
+additive Gaussian measurement errors with a
+fixed standard deviation within each sensitivity analysis. Under the von
+Bertalanffy model the latent biomass stays below its fitted capacity, and
+measurements can exceed that capacity. All three candidates use the same
+measurements.
+
+We integrate the measurement densities against the predicted latent state
+using a numerical filter. Its propagation step uses the Chang--Cooper
+discretization with backward Euler in the logarithm of normalized biomass
+for Gompertz and logistic, or the logarithm of the normalized gap to capacity
+for von Bertalanffy. The transformed drifts include the It\^o correction.
+We assess numerical sensitivity by refining the time and state grids and
+widening the truncated integration domain. For interior fits, the approximate
+Akaike information criterion is $6-2\ell$, where $\ell$ is the summed
+conditional log likelihood at the pooled fit. Model comparisons are
+conditional on the assumed measurement-error standard deviation.
+
+\paragraph{One-step-ahead coefficient of determination.}
+We report $R^2$ for the same 42 follow-up measurements on the original
+biomass scale. For each measurement, $\widehat z_{ji}$ is the predictive
+mean $\int m\,p_{ji}(m)\,\mathrm{d}m$ before updating with $z_{ji}$. With
+$\bar z$ the grand mean of the scored measurements, we compute
+\[
+    R^2 = 1 - \frac{\sum_{j,i}(z_{ji}-\widehat z_{ji})^2}
+                   {\sum_{j,i}(z_{ji}-\bar z)^2}.
+\]
+The baseline uses the grand mean for every follow-up measurement.
+Parameter estimates use the full dataset, so this coefficient summarizes
+in-sample fit.
+
+\paragraph{Comparison of one-step-ahead fit.}
+With an assumed measurement-error standard deviation of
+\qty{1}{\gram\per\litre}, the default-grid $R^2$ values were 0.97155 for
+logistic, 0.96865 for Gompertz, and 0.96087 for von Bertalanffy. All three
+models reduced squared prediction error by about 96--97\% relative to the
+grand-mean baseline across the 42 follow-up measurements. Logistic had the
+smallest squared error in this fit, with an $R^2$ advantage of 0.00290 over
+Gompertz and 0.01068 over von Bertalanffy. The comparison concerns the
+accuracy of the predictive means under the assumed measurement error and
+numerical grid. Models with similar $R^2$ values can differ in how much
+predictive uncertainty they assign. Because the parameters were fitted to
+all three trials, the comparison provides no estimate of performance on
+an independent trial.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.95\textwidth]{qq_innovations.pdf}
+    \caption{Normal Q--Q plots of standardized transition innovations pooled
+    across the three trials, using averaged fitted parameters. The dashed line
+    is the standard normal reference $y=x$. The von Bertalanffy panel omits
+    the transition ending at the normalized boundary; the panel sample sizes
+    are 42, 42, and 41 for Gompertz, logistic, and von Bertalanffy, respectively.}
+    \label{fig:qq_innovations}
+\end{figure}
+% Unlike the clipping convention in the linked draft manuscript, this figure
+% omits the boundary transition, matching the current fitting code. Logistic
+% innovations use a left-point log-state approximation, not an exact density.
