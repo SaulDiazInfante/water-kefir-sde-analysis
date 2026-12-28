@@ -1,6 +1,26 @@
 # Assistant handoff
 
-Last updated: 2026-12-09. Update this record when work is handed between assistants; verify the files and rerun relevant checks rather than assuming this record is current.
+Last updated: 2026-12-28. Update this record when work is handed between assistants; verify the files and rerun relevant checks rather than assuming this record is current.
+
+## Resuming on another machine (2026-12-28)
+
+Assistant conversations don't move between laptops. This file is the record. On the new machine:
+
+```bash
+git clone https://github.com/SaulDiazInfante/water-kefir-sde-analysis.git
+cd water-kefir-sde-analysis
+make test && make plot   # needs gfortran, Python 3, rsvg-convert
+```
+
+Then tell the assistant: "Read AGENTS.md, README.md and docs/ASSISTANT_HANDOFF.md, then continue from the open items."
+
+`outputs/` is gitignored and was not transferred. The archived directories named below (`run_*`, `comparison_iKxqPQ`, `comparison_S5yquD`) exist only on the original laptop. Regenerate them with `make plot` and `make r2` (use `MEASUREMENT_SD=0.5`/`2` for the other SDs). Copy them by hand only if exact archived files are needed.
+
+Where the last chat stopped: no analysis work was started after 2026-12-09. `docs/FERNANDO_ONBOARDING.md` (added 2026-12-10) is a prompt for Fernando to make his own GitHub copy. It still has placeholders for the source repo URL and his GitHub username. The open items were ranked as follows:
+1. Logistic step-refinement study (16/32/64/128 substeps; compare mean paths and 2.5%/97.5% bands). Recommended next.
+2. Substantiate a measurement-SD range and repeat the pooled comparison fits at finer resolution.
+3. Fill in the Fernando onboarding placeholders.
+4. Replace the Milstein wording in the proposed manuscript text with the methods actually used.
 
 ## Current state
 
