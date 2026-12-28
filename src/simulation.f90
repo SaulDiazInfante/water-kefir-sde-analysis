@@ -3,6 +3,10 @@ module simulation
    implicit none
    private
    public :: mean_paths_gom, mean_paths_von, mean_paths_log, sim_gom, sim_von, sim_log
+   public :: advance_log_em, exact_logistic_interval, logistic_substeps
+
+   ! Euler-Maruyama substeps per observation interval in the logistic simulation.
+   integer, parameter :: logistic_substeps = 16
 contains
 
 subroutine DriftParameter(beta, x, y)
@@ -268,24 +272,66 @@ subroutine SIM_LOG(r, sigma, delta, x, npoints, path)
    real*8,  intent(in)  :: r, sigma, delta, x
    real*8,  intent(out) :: path(npoints)
 
-   integer, parameter :: nsub = 16
    integer :: i, j
-   real*8 :: z, logx, h
+   real*8 :: z(logistic_substeps), logx
 
-   ! Euler-Maruyama on log(X) preserves positivity at output times.
-   ! Substeps reduce, but do not eliminate, time-discretization bias.
    if (x <= 0.0d0) error stop "Logistic initial value must be positive"
-   h = delta/nsub
    logx = log(x)
    path(1) = x
    do i = 2, npoints
-      do j = 1, nsub
-         call NormalVar(z)
-         logx = logx + (r*(1.0d0-exp(logx))-0.5d0*sigma*sigma)*h + sigma*sqrt(h)*z
+      do j = 1, logistic_substeps
+         call NormalVar(z(j))
       end do
+      call advance_log_em(r, sigma, delta, z, logx)
       path(i) = exp(logx)
    end do
 end subroutine SIM_LOG
+
+
+subroutine advance_log_em(r, sigma, delta, z, logx)
+   implicit none
+
+   real*8, intent(in)    :: r, sigma, delta, z(:)
+   real*8, intent(inout) :: logx
+
+   integer :: j
+   real*8 :: h
+
+   ! Advance log(X) over one interval with size(z) Euler-Maruyama substeps.
+   ! Working with log(X) preserves positivity at output times.
+   ! Substeps reduce, but do not eliminate, time-discretization bias.
+   h = delta/size(z)
+   do j = 1, size(z)
+      logx = logx + (r*(1.0d0-exp(logx))-0.5d0*sigma*sigma)*h + sigma*sqrt(h)*z(j)
+   end do
+end subroutine advance_log_em
+
+
+subroutine exact_logistic_interval(r, sigma, delta, z, x)
+   implicit none
+
+   real*8, intent(in)    :: r, sigma, delta, z(:)
+   real*8, intent(inout) :: x
+
+   integer :: j
+   real*8 :: h, a, growth, previous, integral
+
+   ! Pathwise solution of dX = r X(1-X) dt + sigma X dW:
+   !   X(t) = X0 G(t) / (1 + r X0 int_0^t G ds),
+   !   G(t) = exp((r-sigma^2/2) t + sigma W(t)).
+   ! G is exact at the grid points; only the integral (trapezoid) is approximate.
+   h = delta/size(z)
+   a = 0.0d0
+   growth = 1.0d0
+   integral = 0.0d0
+   do j = 1, size(z)
+      previous = growth
+      a = a + (r-0.5d0*sigma*sigma)*h + sigma*sqrt(h)*z(j)
+      growth = exp(a)
+      integral = integral + 0.5d0*h*(previous+growth)
+   end do
+   x = x*growth/(1.0d0+r*x*integral)
+end subroutine exact_logistic_interval
 
 
 subroutine DriftParameter_logistic(rate, x, drift)

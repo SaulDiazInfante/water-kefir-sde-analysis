@@ -16,11 +16,11 @@ Then tell the assistant: "Read AGENTS.md, README.md and docs/ASSISTANT_HANDOFF.m
 
 `outputs/` is gitignored and was not transferred. The archived directories named below (`run_*`, `comparison_iKxqPQ`, `comparison_S5yquD`) exist only on the original laptop. Regenerate them with `make plot` and `make r2` (use `MEASUREMENT_SD=0.5`/`2` for the other SDs). Copy them by hand only if exact archived files are needed.
 
-Where the last chat stopped: no analysis work was started after 2026-12-09. `docs/FERNANDO_ONBOARDING.md` (added 2026-12-10) is a prompt for Fernando to make his own GitHub copy. It still has placeholders for the source repo URL and his GitHub username. The open items were ranked as follows:
-1. Logistic step-refinement study (16/32/64/128 substeps; compare mean paths and 2.5%/97.5% bands). Recommended next.
-2. Substantiate a measurement-SD range and repeat the pooled comparison fits at finer resolution.
-3. Fill in the Fernando onboarding placeholders.
-4. Replace the Milstein wording in the proposed manuscript text with the methods actually used.
+Status of the ranked open items after the 2026-12-28 session (branch `refinement-studies`):
+1. Logistic step refinement: **done**. `make refine` (`refine_logistic.f90`); table in the README. Production still uses 16 substeps. Open decision for Saul: raise `logistic_substeps` in `src/simulation.f90` (128 recommended). That changes the random stream and the logistic and von Bertalanffy figures. `write_run_metadata` in `src/data_io.f90` hardcodes 16 and must change with it.
+2. Pooled fits at finer resolution: **done** for SD 0.2, 0.35, 0.5, 1, 2 g/L with an independent method (`studies/kernel_likelihood.py`); table in the README. The default `compare_models` grid is not converged, and `make r2` still uses it. The measurement-SD range is **still open**: it needs the measurement protocol, see the README.
+3. Fernando onboarding: source URL filled in. His GitHub username is still a placeholder.
+4. Milstein wording: the draft in `visualization/manuscript_figure.tex` already describes the methods used, and now reports the refinement results and quadrature-based R². The separate manuscript repository still needs the replacement.
 
 ## Current state
 
@@ -31,6 +31,10 @@ The standalone Fortran program fits three stochastic growth models to the bundle
 `make r2` generates a new comparison directory containing `r_squared.csv` and `likelihood.csv`, and prints the R² CSV. The default measurement SD is 1 g/L, configurable with `MEASUREMENT_SD`. `compare_models --r2-output FILE` also supports a direct output path. The scores use the one-step-ahead means and a grand-mean baseline on the same 42 follow-up measurements. Parameters are fitted to the full dataset. The R² function and optional predictive means live in `src/comparison_likelihood.f90`. The proposed manuscript fragment discusses the default-grid model differences and their in-sample interpretation.
 
 ## Last verified
+
+2026-12-28, GNU Fortran 16.2.0 (Homebrew), macOS arm64: all parts of `make test` passed with no compiler warnings. Moving the logistic step into `advance_log_em` left `simulation_paths.csv`, `analysis_results.csv`, and `trial_estimates.csv` byte-identical to the preceding run. `make plot` passed after installing `librsvg` with Homebrew; the figures are in `outputs/run_20261228_142557_146_0001`. The refinement run is `outputs/refinement_HNXV5x`. Kernel-likelihood tests need numpy and are skipped without it.
+
+Earlier record, GNU Fortran 12.3.0:
 
 GNU Fortran 12.3.0: `make test` and `make plot` passed on 2026-12-09. Compilation emitted warnings for unused legacy routines. The plot overlays three color- and marker-coded model curves with conditional intervals. CSV exports were checked by recomputing mean and 2.5%/97.5% nearest-rank quantiles from saved paths, including a nondefault time spacing. The von Bertalanffy band was corrected from 10%/90% to 2.5%/97.5%. Each analysis creates a unique timestamped directory; explicitly rerendering an existing run overwrites its figures and innovations CSV.
 
@@ -45,11 +49,13 @@ The `make r2` target passed and wrote `outputs/comparison_S5yquD`. Its printed t
 ## Scientific issues still open
 
 - Gompertz's unrestricted AR plug-in fit is not the constrained MLE of the simulated fixed-K SDE.
-- The logistic log-state Euler–Maruyama simulation needs a step-refinement study.
+- The logistic simulation at 16 substeps has discretization error (up to 0.16 g/L in the mean, 0.26 g/L in the upper band) above its Monte Carlo error; see `make refine`.
+- The default `compare_models` grid adds numerical diffusion; do not report its likelihoods, AICs, or R² as converged.
+- The measurement SD is uncalibrated. Trials 1 and 2 have the identical value 44.0392 at 84 h, and between-trial SD is only about 0.05 g/L at 12 and 24 h; confirm how the replicates were obtained.
 - The von Bertalanffy estimator omits trailing boundary observations, so data used for fitting differ among models.
 - Legacy Girsanov scores are not comparable discrete-observation AICs; avoid using them to rank models.
 - The manuscript describes Milstein integration, while the current code uses exact transformed transitions for Gompertz and von Bertalanffy and log-state Euler–Maruyama for logistic. `visualization/manuscript_figure.tex` is proposed text, not a modification to the separate paper.
 
 ## Suggested next task
 
-For manuscript model comparison, substantiate a measurement-error range and repeat the pooled fits at finer resolution, particularly when process diffusion is small or score differences are modest. The logistic simulation used for the existing figures still needs its own step-refinement study.
+Get the measurement protocol (replicate definition and balance or method error) to fix the measurement SD, then decide on the logistic substep count and regenerate the figures if it changes.

@@ -15,6 +15,7 @@ make
 make test                # Fortran and visualization tests
 make plot                # run analysis and create SVG, vector PDF and 300 dpi PNG
 make r2                  # generate and print the pooled R² comparison table
+make refine              # logistic step-refinement study (about one minute)
 ./compare_models 1.0     # common-observation likelihood with assumed 1 g/L measurement SD
 ```
 
@@ -40,7 +41,18 @@ The modeled Itô equations use normalized state X and K=1:
 - Logistic: dX = r X(1-X) dt + sigma X dW.
 - von Bertalanffy: dX = kappa (1-X) dt + sigma (1-X) dW.
 
-The Gompertz simulation uses the exact Gaussian transition of log(X), including its Itô correction. The von Bertalanffy simulation uses the exact geometric Brownian transition of 1-X, preserving X<1. The logistic simulation applies Euler–Maruyama to log(X), with 16 substeps per observation interval; positivity is preserved in exact arithmetic, but the method still has discretization error and can overflow or underflow for extreme parameters. A step-refinement study is needed for a given dataset. Pointwise bands reflect simulation conditional on averaged estimates and a fixed initial value, not uncertainty in parameter estimates or simultaneous coverage.
+The Gompertz simulation uses the exact Gaussian transition of log(X), including its Itô correction. The von Bertalanffy simulation uses the exact geometric Brownian transition of 1-X, preserving X<1. The logistic simulation applies Euler–Maruyama to log(X), with 16 substeps per observation interval; positivity is preserved in exact arithmetic, but the method still has discretization error and can overflow or underflow for extreme parameters. The step-refinement study below quantifies the error for this dataset; rerun it if the data or parameters change. Pointwise bands reflect simulation conditional on averaged estimates and a fixed initial value, not uncertainty in parameter estimates or simultaneous coverage.
+
+`make refine` runs `refine_logistic.f90`, which drives 4 to 128 substeps with the same Brownian paths and compares them with the pathwise solution $X_t=X_0G_t/(1+rX_0\int_0^tG_s\,ds)$, $G_t=\exp((r-\sigma^2/2)t+\sigma W_t)$, using a trapezoid rule on 1024 steps per interval. It uses the figures' fitted parameters and 20 batches of 10,000 paths. Largest absolute errors over the observation times, in g/L (GNU Fortran 16.2.0):
+
+| Substeps | Mean | 2.5% | 97.5% |
+| --- | --- | --- | --- |
+| 16 (figures) | 0.162 | 0.086 | 0.256 |
+| 32 | 0.081 | 0.043 | 0.127 |
+| 64 | 0.040 | 0.022 | 0.063 |
+| 128 | 0.020 | 0.011 | 0.032 |
+
+The errors halve with the step, consistent with first-order weak convergence. For scale, the largest Monte Carlo standard deviations of a single 10,000-path run are 0.070, 0.132, and 0.177 g/L. At 16 substeps the discretization error therefore exceeds the Monte Carlo error, although it is small compared with the roughly 7–19 g/L band width; at 128 substeps it is well below it.
 
 The estimators are inherited from the original program. In particular, the Gompertz fit estimates an unrestricted intercept in an autoregression for log(X), but the simulated SDE ties that intercept to b and sigma through the Itô correction. Consequently the fit is not the constrained maximum likelihood fit of the SDE simulated here. Logistic estimates use discrete approximations to continuous-time estimators. Normalizing by the observed maximum places at least one observation exactly on the von Bertalanffy boundary; the program omits trailing boundary observations for that model, and stops if one occurs earlier. Thus the models can use different observations.
 
@@ -60,6 +72,22 @@ For each candidate, the three trials are independent and share the capacity $K$ 
 The filter propagates cell masses in $u=\log(M/K)$ for Gompertz and logistic and $u=\log(1-M/K)$ for von Bertalanffy. In units of one observation interval the transformed drifts are $-bu-\sigma^2/2$, $r(1-e^u)-\sigma^2/2$, and $-\kappa-\sigma^2/2$, respectively, with diffusion magnitude $\sigma$. A Chang–Cooper discretization with backward Euler propagates the masses, with zero flux at the truncated grid ends (default $[-8,1.5]$ and $[-14,1.5]$, respectively). The recursion integrates each Gaussian measurement density against the predicted masses and uses its normalizer as the likelihood contribution. This gives a deterministic numerical approximation for all three candidates. The independent analytic checks use the exact Gaussian transitions for Gompertz, von Bertalanffy, and the zero-growth logistic limit. Refine spacing and time steps and expand the domain when evaluating small score differences. [Kitagawa's filtering recursion](https://doi.org/10.1080/01621459.1987.10478534) and [the Chang–Cooper scheme](https://doi.org/10.1016/0021-9991(70)90001-X) describe the numerical foundations.
 
 The optimizer uses three starting points and fits rate, process diffusion, and capacity. Numerical search ranges are $[10^{-4},3]$ per interval for the rate, $[0.003,0.5]$ per square root interval for process diffusion, and the largest initial biomass plus 0.001 through 250 g/L for capacity. The CSV reports `approximate_aic = 6 - 2 * conditional_log_likelihood` for an interior, converged search. The measurement SD is fixed within each comparison. A blank AIC and a status of `search_bound` or `iteration_limit` flag a fit requiring further optimization or review of the search range. `interior` describes the optimizer result and does not certify the numerical resolution or a global maximum. At low process diffusion the grid and time discretizations can introduce numerical spreading, so check the fitted diffusion as well as the score under refinement.
+
+### Default-grid error and an independent check
+
+The default grid is **not converged** for this dataset. When the fitted process diffusion is small, the scheme adds numerical diffusion and shifts both the likelihood and the fitted parameters. `studies/kernel_likelihood.py` (needs numpy) evaluates the same likelihood by quadrature on transition kernels: exact Gaussian transitions for Gompertz and von Bertalanffy, and second-order Strang splitting for logistic. At the default-grid Gompertz fit for SD 0.5 g/L, the log likelihood is −76.74 on the default grid, −84.47 with 800 cells and 4096 steps, and −85.09 by quadrature. Refits by quadrature:
+
+| Measurement SD (g/L) | Gompertz AIC | Logistic AIC | von Bertalanffy AIC |
+| --- | --- | --- | --- |
+| 0.2 | 170.01 | 160.80 | 180.48 |
+| 0.35 | 168.98 | 159.43 | 179.77 |
+| 0.5 | 167.51 | 157.73 | 178.59 |
+| 1 | 162.34 | 154.66 | 168.74 |
+| 2 | 165.76* | 164.45* | 173.50* |
+
+\* The diffusion estimate is at its lower search bound, so these are not interior fits and `compare_models` would leave the AIC blank. At SD 1 g/L the one-step-ahead R² values are 0.97023, 0.97332, and 0.96089. The 0.5, 1, and Gompertz and von Bertalanffy SD 2 fits use the three standard starts; the others use one start near a neighboring fit (`--start`). Logistic at SD 2 uses two substeps (`--log2-substeps 1`). Logistic has the lowest AIC at every SD tested, but at SD 2 its margin over Gompertz is only 1.3.
+
+The repository has no calibrated measurement SD. The between-trial SD combines measurement error with process variation; pooled, it is 0.22 g/L over 12–72 h, 1.11 g/L over 84–168 h, and 0.85 g/L over all follow-ups. If measurement error were constant, independent across trials, and Gaussian, the early replicates would imply an SD below about 0.36 g/L (upper end of a 95% interval). A larger value requires error that grows with time or biomass, or replicates that are not independent. Settle this from the measurement protocol.
 
 ### R² comparison table
 
