@@ -9,6 +9,7 @@ Assistant conversations don't move between laptops. This file is the record. On 
 ```bash
 git clone https://github.com/SaulDiazInfante/water-kefir-sde-analysis.git
 cd water-kefir-sde-analysis
+git switch refinement-studies   # skip once PR #1 is merged into main
 make test && make plot   # needs gfortran, Python 3, rsvg-convert
 ```
 
@@ -56,6 +57,19 @@ The `make r2` target passed and wrote `outputs/comparison_S5yquD`. Its printed t
 - Legacy Girsanov scores are not comparable discrete-observation AICs; avoid using them to rank models.
 - The manuscript describes Milstein integration, while the current code uses exact transformed transitions for Gompertz and von Bertalanffy and log-state Euler–Maruyama for logistic. `visualization/manuscript_figure.tex` is proposed text, not a modification to the separate paper.
 
-## Suggested next task
+- The simulated von Bertalanffy lower band falls slightly below 0 g/L at 24 h. The model's noise, sigma (1-X), does not keep X positive.
+- The figures use averaged per-trial estimates, while the AIC and R² comparison uses pooled fits with measurement error. The two describe different fits (logistic diffusion 0.0266 against 0.0079 per sqrt hour at SD 1 g/L).
 
-Get the measurement protocol (replicate definition and balance or method error) to fix the measurement SD, then decide on the logistic substep count and regenerate the figures if it changes.
+## Start here next session
+
+Work is on `refinement-studies`, open as [PR #1](https://github.com/SaulDiazInfante/water-kefir-sde-analysis/pull/1) into `main`. Check whether it has been merged first.
+
+Needed from Saul:
+1. How the three trials were obtained and the measurement error of the method. This sets the measurement SD.
+2. Whether to raise the logistic simulation from 16 to 128 substeps (recommended).
+3. Whether to redraw the figures from the pooled fits (recommended, after 1).
+4. Fernando's GitHub username for `docs/FERNANDO_ONBOARDING.md`.
+
+Can proceed without those answers: make `make r2` report converged values, since it still uses the default grid.
+
+After the answers: refit at the chosen SD, apply 2 and 3 together, run `make test` and `make plot`, and update the README and `visualization/manuscript_figure.tex`. The Milstein text in the separate manuscript repository also needs replacing; edit that repository only if Saul asks.
