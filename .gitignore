@@ -2,6 +2,7 @@
 *.o
 three_real_ferme
 compare_models
+refine_logistic
 tests/test_numerics
 tests/test_comparison_likelihood
 __pycache__/

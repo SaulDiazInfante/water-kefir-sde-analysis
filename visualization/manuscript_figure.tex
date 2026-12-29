@@ -6,8 +6,12 @@ $\log Y_t$, including the It\^o correction. The von Bertalanffy process is
 simulated using the exact geometric Brownian transition of $1-Y_t$.
 For the logistic process, we apply Euler--Maruyama to $\log Y_t$, with
 16 equal substeps per observation interval. The observation interval is
-\qty{12}{\hour}. A step-refinement study is needed to assess the remaining
-logistic discretization error.
+\qty{12}{\hour}. We assessed the logistic discretization error by driving
+several step sizes with common Brownian paths and comparing them with the
+pathwise closed-form solution. With 16 substeps the largest errors over the
+observation times were \qty{0.16}{\gram\per\litre} in the mean and
+\qty{0.26}{\gram\per\litre} in the 97.5th percentile, and errors halved with
+each halving of the step.
 
 For each model, \num{10000} paths are simulated from the mean initial
 observation using the averages of the three trajectory-specific parameter
@@ -55,8 +59,10 @@ using a numerical filter. Its propagation step uses the Chang--Cooper
 discretization with backward Euler in the logarithm of normalized biomass
 for Gompertz and logistic, or the logarithm of the normalized gap to capacity
 for von Bertalanffy. The transformed drifts include the It\^o correction.
-We assess numerical sensitivity by refining the time and state grids and
-widening the truncated integration domain. For interior fits, the approximate
+Because this scheme adds numerical diffusion when the fitted process diffusion
+is small, the reported fits use an independent quadrature of the same
+likelihood, with exact Gaussian transitions for Gompertz and von Bertalanffy
+and a second-order splitting for logistic. For interior fits, the approximate
 Akaike information criterion is $6-2\ell$, where $\ell$ is the summed
 conditional log likelihood at the pooled fit. Model comparisons are
 conditional on the assumed measurement-error standard deviation.
@@ -76,14 +82,13 @@ in-sample fit.
 
 \paragraph{Comparison of one-step-ahead fit.}
 With an assumed measurement-error standard deviation of
-\qty{1}{\gram\per\litre}, the default-grid $R^2$ values were 0.97155 for
-logistic, 0.96865 for Gompertz, and 0.96087 for von Bertalanffy. All three
+\qty{1}{\gram\per\litre}, the $R^2$ values were 0.9733 for
+logistic, 0.9702 for Gompertz, and 0.9609 for von Bertalanffy. All three
 models reduced squared prediction error by about 96--97\% relative to the
 grand-mean baseline across the 42 follow-up measurements. Logistic had the
-smallest squared error in this fit, with an $R^2$ advantage of 0.00290 over
-Gompertz and 0.01068 over von Bertalanffy. The comparison concerns the
-accuracy of the predictive means under the assumed measurement error and
-numerical grid. Models with similar $R^2$ values can differ in how much
+smallest squared error in this fit, with an $R^2$ advantage of 0.0031 over
+Gompertz and 0.0124 over von Bertalanffy. The comparison concerns the
+accuracy of the predictive means under the assumed measurement error. Models with similar $R^2$ values can differ in how much
 predictive uncertainty they assign. Because the parameters were fitted to
 all three trials, the comparison provides no estimate of performance on
 an independent trial.

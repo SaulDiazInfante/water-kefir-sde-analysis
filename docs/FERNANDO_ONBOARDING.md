@@ -1,12 +1,12 @@
 # Set up your own copy of the water kefir analysis
 
-Fernando, fill in the two placeholders below and paste this prompt into your coding assistant. If you don’t have the source URL, ask Saul for the GitHub repository and the branch, tag, or commit he wants you to start from. If the source is private, ask him to grant your GitHub account access first.
+Fernando, fill in your GitHub username below (it appears twice) and paste this prompt into your coding assistant. Ask Saul if he wants you to start from a specific branch, tag, or commit. If the source is private, ask him to grant your GitHub account access first.
 
 ---
 
 I’m Fernando. Help me clone Saul’s `water-kefir-sde-analysis` project and set up a standalone GitHub repository under my own account. My copy should retain the source commit history and let me bring in Saul’s updates when I choose.
 
-- Saul’s source repository URL: `PASTE_SAUL_REPO_URL_HERE`
+- Saul’s source repository URL: `https://github.com/SaulDiazInfante/water-kefir-sde-analysis.git`
 - My GitHub username: `PASTE_FERNANDO_USERNAME_HERE`
 - My repository name: `water-kefir-sde-analysis`
 - Visibility: private
@@ -21,7 +21,7 @@ Create an empty private repository under my personal GitHub account. In GitHub�
 Use the commands below in a POSIX-compatible shell such as Bash or Git Bash. Substitute my real URLs and check the repository contents, current branch, and remotes as you go.
 
 ```bash
-source_url='PASTE_SAUL_REPO_URL_HERE'
+source_url='https://github.com/SaulDiazInfante/water-kefir-sde-analysis.git'
 destination_url='https://github.com/PASTE_FERNANDO_USERNAME_HERE/water-kefir-sde-analysis.git'
 
 git clone "$source_url" water-kefir-sde-analysis
